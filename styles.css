@@ -227,6 +227,19 @@ body {
   padding: 0 16px;
 }
 
+.slide-caption .new-year-heading {
+  color: #ffd700;
+}
+
+.slide-caption .new-year-heading-gold {
+  color: #ffd700;
+}
+
+.slide-caption .new-year-heading span,
+.slide-caption .new-year-heading-gold span {
+  color: #ffd700;
+}
+
 .typewriter-heading span.is-typing::after {
   content: '|';
   animation: typewriter-caret 0.8s steps(1) infinite;

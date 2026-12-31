@@ -12,6 +12,7 @@ const typewriterHeadings = Array.from(carouselSlides, (slide) => {
   return heading ? {
     element: heading.querySelector('span'),
     text: heading.getAttribute('aria-label') || heading.textContent.trim(),
+    delay: Number(heading.dataset.typewriterSpeed),
     timer: null
   } : null;
 });
@@ -27,7 +28,7 @@ function startTypewriter(heading) {
 
   clearTimeout(heading.timer);
   heading.element.classList.remove('is-typing');
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     heading.element.textContent = heading.text;
     return;
   }
@@ -40,7 +41,8 @@ function startTypewriter(heading) {
     heading.element.textContent = heading.text.slice(0, characterIndex + 1);
     characterIndex += 1;
     if (characterIndex < heading.text.length) {
-      heading.timer = setTimeout(typeNextCharacter, typewriterDelay);
+      const delay = heading.delay > 0 ? heading.delay : typewriterDelay;
+      heading.timer = setTimeout(typeNextCharacter, delay);
     } else {
       heading.element.classList.remove('is-typing');
     }
@@ -59,13 +61,26 @@ if (aboutHeading) {
     text: aboutHeading.getAttribute('aria-label') || aboutHeading.textContent.trim(),
     timer: null
   };
-  const aboutObserver = new IntersectionObserver((entries, observer) => {
-    if (entries.some((entry) => entry.isIntersecting)) {
+  const startAboutTypewriterWhenVisible = () => {
+    const bounds = aboutHeading.getBoundingClientRect();
+    if (bounds.top < window.innerHeight && bounds.bottom >= 0) {
       startTypewriter(aboutTypewriter);
-      observer.disconnect();
+      window.removeEventListener('scroll', startAboutTypewriterWhenVisible);
     }
-  });
-  aboutObserver.observe(aboutHeading);
+  };
+
+  if ('IntersectionObserver' in window) {
+    const aboutObserver = new IntersectionObserver((entries, observer) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        startTypewriter(aboutTypewriter);
+        observer.disconnect();
+      }
+    });
+    aboutObserver.observe(aboutHeading);
+  } else {
+    window.addEventListener('scroll', startAboutTypewriterWhenVisible);
+    startAboutTypewriterWhenVisible();
+  }
 }
 
 function setSlide(index) {
@@ -95,7 +110,9 @@ function prevSlide() {
 function startCarousel() {
   const longestTypingDuration = Math.max(
     0,
-    ...typewriterHeadings.filter(Boolean).map(({ text }) => text.length * typewriterDelay + 1000)
+    ...typewriterHeadings.filter(Boolean).map(({ text, delay }) =>
+      text.length * (delay > 0 ? delay : typewriterDelay) + 1000
+    )
   );
   carouselTimer = setInterval(nextSlide, Math.max(5000, longestTypingDuration));
 }
